@@ -35,6 +35,29 @@ button.notify-button.reviews-sent:disabled { background: var(--good); border-col
 .project-call-card.call-open { border-top: 4px solid var(--good); }
 .project-call-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; color: var(--muted); font-size: .85rem; }
 .project-call-card .open-call-link { background: var(--good); border-color: var(--good); color: #fff; }
+.directory-welcome { position: relative; isolation: isolate; min-height: 310px; display: flex; align-items: center; overflow: hidden; margin-bottom: 2rem; background: #f7faf8; }
+.directory-welcome > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; }
+.directory-welcome-copy { width: min(43%, 480px); padding: 2rem; }
+.directory-welcome-copy h2 { font-size: 2rem; line-height: 1.15; margin: .6rem 0; }
+.directory-welcome-copy p { line-height: 1.6; }
+.directory-welcome-copy .button-link { background: var(--brand); color: #fff; }
+.directory-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.directory-section-heading h2 { margin: .35rem 0 0; }
+.directory-section-heading > p { color: var(--muted); max-width: 360px; }
+.project-call-card.call-open { background: #f5fcf8; padding: 1.5rem; border-color: #9bceb1; }
+.project-call-card.call-open h3 { font-size: 1.65rem; margin: 1rem 0 .75rem; }
+.call-status-open { display: inline-block; background: var(--good); color: #fff; font-size: 1.2rem; font-weight: 800; padding: .45rem .85rem; border-radius: 5px; }
+.call-deadline { display: flex; flex-direction: column; gap: .25rem; margin: 1.25rem 0; color: var(--good); }
+.call-deadline span { font-size: .85rem; }
+.call-deadline strong { font-size: 1.45rem; }
+.call-closed .project-call-meta { color: var(--muted); }
+@media (max-width: 700px) {
+  .directory-welcome { min-height: 420px; align-items: end; }
+  .directory-welcome > img { height: 190px; object-position: right center; }
+  .directory-welcome-copy { width: 100%; padding: 1.25rem; margin-top: 190px; background: #f7faf8; }
+  .directory-welcome-copy h2 { font-size: 1.65rem; }
+  .directory-section-heading { display: block; }
+}
 a.button-link { align-items: center; background: var(--brand); border: 1px solid var(--brand); border-radius: 7px; color: #fff; display: inline-flex; font-weight: 700; justify-content: center; padding: .72rem .9rem; text-decoration: none; }
 main { min-height: 100vh; padding: 1.25rem; }
 .topbar { align-items: center; display: flex; gap: 1rem; justify-content: space-between; margin: 0 auto 1.25rem; max-width: 1500px; }

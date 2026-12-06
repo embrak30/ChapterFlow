@@ -14,7 +14,10 @@ export function callIsOpen(project: Pick<PublicProject, 'public_status' | 'propo
 export function publicProjectGroups(projects: PublicProject[], today?: string) {
   const published = projects.filter((project) => ['open', 'closed'].includes(project.public_status ?? ''));
   return {
-    open: published.filter((project) => callIsOpen(project, today)),
+    open: published.filter((project) => callIsOpen(project, today)).sort((a, b) => {
+      const priority = (project: PublicProject) => project.project_type === 'magazine' && /\b(lois|lyis|leading your international school)\b/i.test(project.title) ? 0 : project.project_type === 'magazine' ? 1 : 2;
+      return priority(a) - priority(b);
+    }),
     closed: published.filter((project) => !callIsOpen(project, today))
   };
 }

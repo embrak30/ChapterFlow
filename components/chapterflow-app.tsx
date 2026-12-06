@@ -538,15 +538,15 @@ function ProjectDirectory({ projects }: { projects: PublicProject[] }) {
   const groups = publicProjectGroups(projects);
   function cards(items: PublicProject[], open: boolean) {
     return <div className="project-directory-grid">{items.map((project) => <article className={`project-call-card ${open ? 'call-open' : 'call-closed'}`} key={project.id}>
-      <div className="project-call-meta"><span>{project.project_type === 'magazine' ? 'Magazine' : 'Edited book'}</span><span className={`pill ${open ? 'approved' : ''}`}>{open ? 'Open for contributions' : 'Proposals closed'}</span></div>
+      <div className="project-call-meta"><span>{project.project_type === 'magazine' ? 'Magazine · Call for contributors' : 'Edited book · Call for proposals'}</span><span className={open ? 'call-status-open' : 'pill'}>{open ? 'OPEN' : 'Proposals closed'}</span></div>
       <h3>{project.title}</h3>
-      {project.call_summary ? <p>{project.call_summary}</p> : null}
-      {project.proposal_deadline ? <p className="muted">{open ? 'Submit by' : 'Proposal deadline'}: {formatDate(project.proposal_deadline)}</p> : null}
+      {project.call_summary ? <p>{project.call_summary}</p> : open ? <p>Have an experience, insight or idea to share? We would love to hear from you.</p> : null}
+      {project.proposal_deadline ? <p className={open ? 'call-deadline' : 'muted'}><span>{open ? 'Proposals close' : 'Proposal deadline'}</span><strong>{formatDate(project.proposal_deadline)}</strong></p> : null}
       <a className={`button-link ${open ? 'open-call-link' : ''}`} href={contributorLink(project.id)}>{open ? project.project_type === 'magazine' ? 'Contribute to this magazine' : 'View call and submit a proposal' : 'View project'}</a>
     </article>)}</div>;
   }
-  return <section className="public-view project-directory"><div className="intro-band"><p className="eyebrow">Welcome to ChapterFlow</p><h2>Choose your project</h2><p>Explore our books and magazines. Select a project to view its call, sign in and contribute.</p></div>
-    <section aria-labelledby="open-calls"><h2 id="open-calls">Open calls</h2>{groups.open.length ? cards(groups.open, true) : <p>No calls are currently open.</p>}</section>
+  return <section className="public-view project-directory"><div className="directory-welcome"><img src="/chapterflow-publishing-studio.png" alt="" fetchPriority="high" /><div className="directory-welcome-copy"><p className="eyebrow">Books. Magazines. Your voice.</p><h2>Welcome to ChapterFlow</h2><p>A place for thoughtful ideas and stories worth sharing. Find your publication and become part of the conversation.</p><a className="button-link" href="#open-calls">Explore open calls</a></div></div>
+    <section aria-labelledby="open-calls"><div className="directory-section-heading"><div><p className="eyebrow">Your next contribution starts here</p><h2 id="open-calls">Open for your ideas</h2></div><p>Choose a publication to view the call and submit your proposal.</p></div>{groups.open.length ? cards(groups.open, true) : <p>No calls are currently open.</p>}</section>
     {groups.closed.length ? <section aria-labelledby="closed-calls"><h2 id="closed-calls">Closed calls</h2>{cards(groups.closed, false)}</section> : null}
   </section>;
 }
