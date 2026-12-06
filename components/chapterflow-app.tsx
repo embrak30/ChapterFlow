@@ -2,7 +2,8 @@
 
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { contributorLink, openMagazineCalls } from "@/lib/contributor-links";
+import { contributorLink } from "@/lib/contributor-links";
+import { callIsOpen, publicProjectGroups, type PublicProject } from "@/lib/public-projects";
 import { hasSubmittedSecondDraft } from "@/lib/second-draft-recipients";
 import { acceptAuthorAgreement, adminUploadDraftManuscript, generatePeerReviewAssignments, resetPeerReviewProcess, reviewProposal, saveCallSettings, savePeerReviewSettings, saveProjectAgreement, sendBulkAuthorEmail, sendPeerReviewFeedbackPacket, sendPeerReviewReminders, submitPeerReview, submitProposal, uploadAnonymisedReviewCopy, uploadDraftManuscript } from "@/app/actions";
 import { AuthButtons } from "@/components/auth-buttons";
@@ -185,6 +186,7 @@ type AgreementAcceptanceRecord = {
 };
 
 type ChapterFlowAppProps = {
+  publicProjects: PublicProject[];
   initialProjectId?: string;
   initialView?: string;
   chapterLoadError?: string;
@@ -439,7 +441,7 @@ function formatPeerReviewForAuthor(review: PeerReviewRecord) {
   ].join("\n");
 }
 
-export function ChapterFlowApp({ initialProjectId, initialView, userEmail, userName, userRole, books, chapters, peerReviewSettings, peerReviewAssignments, bookAgreements, agreementAcceptances, isSuperAdmin, userId, projectMembers, magazineIssues, peerReviewSettingsError, reviewBatches, chapterLoadError }: ChapterFlowAppProps) {
+export function ChapterFlowApp({ publicProjects, initialProjectId, initialView, userEmail, userName, userRole, books, chapters, peerReviewSettings, peerReviewAssignments, bookAgreements, agreementAcceptances, isSuperAdmin, userId, projectMembers, magazineIssues, peerReviewSettingsError, reviewBatches, chapterLoadError }: ChapterFlowAppProps) {
   const isSignedIn = Boolean(userEmail);
   let canViewAdmin = userRole === "admin";
   let canViewFacilitator = userRole === "facilitator" || canViewAdmin;
@@ -456,6 +458,11 @@ export function ChapterFlowApp({ initialProjectId, initialView, userEmail, userN
   const visibleBooks = projectOptions.length ? projectOptions : books;
   const [selectedBookId, setSelectedBookId] = useState(visibleBooks.find((book) => book.id === initialProjectId)?.id ?? visibleBooks[0]?.id ?? "");
   const selectedBook = visibleBooks.find((book) => book.id === selectedBookId) ?? visibleBooks[0] ?? fallbackBook;
+  const publicProject = publicProjects.find((project) => project.id === initialProjectId);
+  const publicBook = publicProject && !books.some((book) => book.id === publicProject.id)
+    ? { ...fallbackBook, ...publicProject, project_type: publicProject.project_type ?? 'book' }
+    : selectedBook;
+  const showProjectDirectory = role === 'public' && !initialProjectId;
   const [selectedIssueId, setSelectedIssueId] = useState("");
   const projectIssues = magazineIssues.filter((issue) => issue.book_id === selectedBook.id);
   const selectedIssue = projectIssues.find((issue) => issue.id === selectedIssueId) ?? projectIssues[0];
@@ -492,8 +499,8 @@ export function ChapterFlowApp({ initialProjectId, initialView, userEmail, userN
     <main>
       <header className="topbar">
         <div>
-          <p className="eyebrow">Edited book workflow</p>
-          <h1>ChapterFlow</h1>
+          <p className="eyebrow">Books and magazines</p>
+          <h1><a href="/" className="home-brand">ChapterFlow</a></h1>
         </div>
         <div className="top-actions">
           <div className="role-switch" aria-label="Choose view">
@@ -502,8 +509,8 @@ export function ChapterFlowApp({ initialProjectId, initialView, userEmail, userN
             {canViewFacilitator ? <button className={role === "facilitator" ? "active" : ""} onClick={() => setRole("facilitator")}>Facilitator</button> : null}
             {canViewAdmin ? <button className={role === "admin" ? "active" : ""} onClick={() => setRole("admin")}>Admin</button> : null}
           </div>
-          <label className="project-switcher">Project<select value={selectedBook.id} onChange={(event) => setSelectedBookId(event.target.value)}>{visibleBooks.map((book) => <option key={book.id} value={book.id}>{book.title}</option>)}</select></label>
-          <AuthButtons isSignedIn={isSignedIn} email={userEmail} projectId={selectedBook.id} />
+          {!showProjectDirectory ? <label className="project-switcher">Project<select value={selectedBook.id} onChange={(event) => setSelectedBookId(event.target.value)}>{visibleBooks.map((book) => <option key={book.id} value={book.id}>{book.title}</option>)}</select></label> : null}
+          {!showProjectDirectory || isSignedIn ? <AuthButtons isSignedIn={isSignedIn} email={userEmail} projectId={selectedBook.id} /> : null}
         </div>
       </header>
       {chapterLoadError ? <section className="panel admin-page" role="alert"><strong>Chapter records could not be loaded.</strong><p>{canViewAdmin ? chapterLoadError : "Please contact the editor. Your submissions have not been deleted."}</p></section> : null}
@@ -521,29 +528,38 @@ export function ChapterFlowApp({ initialProjectId, initialView, userEmail, userN
       ) : role === "author" && isSignedIn ? (
         <AuthorView key={`${selectedBook.id}-${selectedIssue?.id ?? ""}`} issues={selectedIssue ? [selectedIssue] : []} book={selectedBook} userName={userName} userEmail={userEmail} chapter={authorChapter} agreement={selectedAgreement} agreementAcceptance={authorAgreementAcceptance} peerReviewSettings={selectedPeerReviewSettings} peerReviewAssignments={selectedPeerReviewAssignments} />
       ) : (
-        <PublicView book={selectedBook} books={openBooks} isSignedIn={isSignedIn} />
+        showProjectDirectory ? <ProjectDirectory projects={publicProjects} /> : <PublicView book={publicBook} isSignedIn={isSignedIn} />
       )}
     </main>
   );
 }
 
-function PublicView({ book, books, isSignedIn }: { book: BookRecord; books: BookRecord[]; isSignedIn: boolean }) {
+function ProjectDirectory({ projects }: { projects: PublicProject[] }) {
+  const groups = publicProjectGroups(projects);
+  function cards(items: PublicProject[], open: boolean) {
+    return <div className="project-directory-grid">{items.map((project) => <article className={`project-call-card ${open ? 'call-open' : 'call-closed'}`} key={project.id}>
+      <div className="project-call-meta"><span>{project.project_type === 'magazine' ? 'Magazine' : 'Edited book'}</span><span className={`pill ${open ? 'approved' : ''}`}>{open ? 'Open for contributions' : 'Proposals closed'}</span></div>
+      <h3>{project.title}</h3>
+      {project.call_summary ? <p>{project.call_summary}</p> : null}
+      {project.proposal_deadline ? <p className="muted">{open ? 'Submit by' : 'Proposal deadline'}: {formatDate(project.proposal_deadline)}</p> : null}
+      <a className={`button-link ${open ? 'open-call-link' : ''}`} href={contributorLink(project.id)}>{open ? project.project_type === 'magazine' ? 'Contribute to this magazine' : 'View call and submit a proposal' : 'View project'}</a>
+    </article>)}</div>;
+  }
+  return <section className="public-view project-directory"><div className="intro-band"><p className="eyebrow">Welcome to ChapterFlow</p><h2>Choose your project</h2><p>Explore our books and magazines. Select a project to view its call, sign in and contribute.</p></div>
+    <section aria-labelledby="open-calls"><h2 id="open-calls">Open calls</h2>{groups.open.length ? cards(groups.open, true) : <p>No calls are currently open.</p>}</section>
+    {groups.closed.length ? <section aria-labelledby="closed-calls"><h2 id="closed-calls">Closed calls</h2>{cards(groups.closed, false)}</section> : null}
+  </section>;
+}
+
+function PublicView({ book, isSignedIn }: { book: BookRecord; isSignedIn: boolean }) {
   return (
     <section className="public-view">
-      {openMagazineCalls(books).length ? <section className="magazine-calls" aria-labelledby="magazine-calls-heading">
-        <h2 id="magazine-calls-heading">Magazine calls for contributors</h2>
-        <div className="magazine-call-list">{openMagazineCalls(books).map((magazine) => <article className="magazine-call" key={magazine.id}>
-          <h3>{magazine.title}</h3>
-          <p>{magazine.call_summary || magazine.description || 'Share your ideas and experiences. We welcome article proposals from new and experienced contributors.'}</p>
-          <a className="button-link" href={contributorLink(magazine.id)}>Call for contributors</a>
-        </article>)}</div>
-      </section> : null}
       <div className="intro-band">
         <p className="eyebrow">Welcome to ChapterFlow</p>
         <h2>{book.title}</h2>
         <p>{book.call_summary || book.description || "Create an account to view the call and submit your chapter proposal."}</p>
       </div>
-      {book.project_type !== "magazine" ? <article className="panel second-call-panel">
+      {!callIsOpen(book) ? <section className="panel"><span className="pill">Proposals closed</span><h2>This call is now closed</h2><p>We are no longer accepting new proposals. Existing authors can sign in to continue their drafts and reviews.</p><AuthButtons isSignedIn={isSignedIn} projectId={book.id} /></section> : book.project_type !== "magazine" ? <article className="panel second-call-panel">
         <div className="second-call-copy">
           <p className="eyebrow">Third call now open</p>
           <h2>Final opportunity to submit a chapter proposal</h2>
@@ -749,7 +765,7 @@ function AuthorView({
   const production=singleRecord(chapter?.chapter_production);
   const draftLabel = workflow.uploadStage === "final_materials" ? "Third / final draft" : workflow.uploadStage === "second_draft" ? "Second draft" : "First draft";
   const hasProposal = Boolean(chapter);
-  const showProposalForm=canEditProposal(chapter) && !reviewerOnly;
+  const showProposalForm=canEditProposal(chapter) && !reviewerOnly && (Boolean(chapter) || callIsOpen(book));
   const submissions = [...(chapter?.submissions ?? [])].sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   );

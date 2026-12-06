@@ -1,6 +1,7 @@
 "use server";
 
 import { hasSubmittedSecondDraft } from '@/lib/second-draft-recipients';
+import { callIsOpen } from '@/lib/public-projects';
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -447,7 +448,7 @@ export async function submitProposal(formData: FormData) {
     throw new Error("Please add a chapter title and story proposal before submitting.");
   }
 
-  const { data: book } = await supabase.from("books").select("proposal_deadline").eq("id", bookId).maybeSingle();
+  const { data: book } = await supabase.from("books").select("proposal_deadline, public_status").eq("id", bookId).maybeSingle();
   const existingQuery = supabase
     .from("chapters")
     .select("id, status, stage, submissions!submissions_chapter_id_fkey(stage,submission_files(id))")
@@ -455,6 +456,7 @@ export async function submitProposal(formData: FormData) {
     .eq("author_id", user.id);
   const { data: existingChapter, error: existingError } = await (issueId ? existingQuery.eq("issue_id", issueId) : existingQuery.is("issue_id", null)).maybeSingle();
   if (existingError) throw new Error(existingError.message);
+  if (!existingChapter && (!book || !callIsOpen(book))) throw new Error("This call is closed to new proposals. Existing authors can continue their drafts and reviews.");
   if(!canEditProposal(existingChapter)) throw new Error("Your proposal is already submitted. It can only be edited if the editor requests proposal revisions. Use Draft upload for your manuscript.");
   if (biography) await supabase.from("profiles").update({ biography }).eq("id", user.id);
 

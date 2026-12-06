@@ -46,6 +46,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     .from("books")
     .select("*")
     .order("created_at", { ascending: true });
+  const { data: publicProjects } = await supabase.rpc('public_project_directory');
 
   const { data: chapters, error: chaptersError } = await supabase
     .from("chapters")
@@ -78,6 +79,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     <ChapterFlowApp
       initialProjectId={params.project}
       initialView={params.view}
+      publicProjects={publicProjects ?? (books ?? []).filter((book) => ['open', 'closed'].includes(book.public_status))}
       userEmail={user?.email}
       userName={profileName}
       userRole={userRole}
