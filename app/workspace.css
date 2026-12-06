@@ -1,0 +1,84 @@
+/* Presentation only: signed-in workspaces retain their controls and workflows. */
+.workspace-shell {
+  --line: #dce6e4;
+  --ink: #20332f;
+  --muted: #5c6f69;
+  --shadow: 0 2px 8px rgba(31, 65, 54, .035);
+  background: #f5f8f7;
+  padding: 1.25rem 1.5rem 2.5rem;
+  line-height: 1.5;
+}
+.workspace-shell .topbar {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+}
+.workspace-shell .topbar h1 { font-size: 1.8rem; line-height: 1.15; }
+.workspace-shell .eyebrow { letter-spacing: 0; font-weight: 700; font-size: .72rem; }
+.workspace-shell .topbar .eyebrow { color: var(--muted); }
+.workspace-shell .top-actions { min-width: 0; }
+.workspace-shell .auth-box span { overflow-wrap: anywhere; }
+.workspace-shell .panel { padding: 1.15rem 1.25rem; box-shadow: var(--shadow); }
+.workspace-shell .section-heading { display: grid; gap: .3rem; }
+.workspace-shell .section-heading .eyebrow { margin-bottom: 0; }
+.workspace-shell h2 { font-size: 1.25rem; font-weight: 700; line-height: 1.35; }
+.workspace-shell h3 { line-height: 1.4; }
+.workspace-shell .section-heading > .muted { max-width: 85ch; }
+.workspace-shell .author-summary, .workspace-shell .admin-hero {
+  border-top: 3px solid #58998c;
+  padding: 1.2rem 1.3rem;
+}
+.workspace-shell .author-summary h2, .workspace-shell .admin-hero h2 { font-size: 1.65rem; }
+.workspace-shell .author-summary p:not(.eyebrow) { color: var(--muted); font-size: .88rem; margin-top: .3rem; }
+.workspace-shell .author-next-step { background: #eaf4f0; border-color: #c6dfd4; border-left: 4px solid #539a7b; }
+.workspace-shell .author-view { gap: .9rem; }
+.workspace-shell .admin-hero { gap: 1rem; }
+.workspace-shell .admin-hero .stat-grid { gap: 1rem; }
+.workspace-shell .admin-hero .stat { border: 0; border-left: 2px solid #cce1d9; border-radius: 0; padding: .25rem .8rem; }
+.workspace-shell .admin-hero .stat strong { font-size: 1.65rem; color: var(--brand); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.workspace-shell .stat span { font-size: .82rem; display: block; margin-top: .15rem; }
+.workspace-shell .admin-tabs { background: #f0f5f3; border-color: #e0e9e5; }
+.workspace-shell .admin-tab-panel > .admin-tools { background: #fff; padding: 1.25rem; }
+.workspace-shell .admin-tools h3 { font-size: 1.05rem; }
+.workspace-shell .admin-tools .admin-tools { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 1rem 0 0; box-shadow: none; }
+.workspace-shell label { font-weight: 600; color: #354f46; font-size: .86rem; }
+.workspace-shell input, .workspace-shell select, .workspace-shell textarea { background: #fff; border-color: #cedcd6; font-weight: 400; line-height: 1.45; min-width: 0; }
+.workspace-shell input:focus-visible, .workspace-shell select:focus-visible, .workspace-shell textarea:focus-visible { outline: 2px solid #5c9d8f; outline-offset: 2px; }
+.workspace-shell textarea { line-height: 1.65; }
+.workspace-shell input[type="file"] { background: #f7faf9; padding: .65rem; }
+.workspace-shell .date-strip span { background: #f5f9f7; border: 0; border-left: 2px solid #c4dbd0; border-radius: 0; }
+.workspace-shell .date-strip strong { font-variant-numeric: tabular-nums; }
+.workspace-shell .author-deadlines h2 { font-size: .95rem; color: var(--muted); }
+.workspace-shell .notice { font-weight: 600; font-size: .88rem; line-height: 1.55; }
+.workspace-shell .document-preview { background: #f7faf8; border-style: solid; border-color: #e0e9e4; min-height: 140px; line-height: 1.7; }
+.workspace-shell .review-history, .workspace-shell .submission-card { border-color: #e0e9e4; }
+.workspace-shell .file-row { background: #f6f9f7; border-color: #e0e9e4; }
+.workspace-shell .file-row span:first-child { font-weight: 600; font-size: .9rem; }
+.workspace-shell .email-draft { background: #f7faf8; border: 0; border-left: 3px solid #bdd9cb; border-radius: 0; padding: 1rem 1.1rem; }
+.workspace-shell .email-draft pre { color: #405b50; line-height: 1.7; }
+.workspace-shell .empty-state { background: #f8faf9; border-style: solid; border-color: #e0e8e4; }
+.workspace-shell .empty-state p { max-width: 65ch; color: var(--muted); }
+.workspace-shell .tracking-table-wrap { border: 1px solid var(--line); border-radius: 7px; }
+.workspace-shell .tracking-table th, .workspace-shell .tracking-table td { border: 0; border-bottom: 1px solid #e4ebe7; padding: .85rem .8rem; }
+.workspace-shell .tracking-table thead th { background: #eff5f1; font-size: .78rem; font-weight: 700; color: #486354; }
+.workspace-shell .tracking-table tbody tr:nth-child(even) { background: #fafcfb; }
+.workspace-shell .tracking-table tbody tr:hover { background: #edf6f1; }
+.workspace-shell .table-head { background: #eff5f1; color: #486354; font-weight: 700; text-transform: none; }
+.workspace-shell .chapter-milestones dt { color: #405f50; font-weight: 600; }
+.workspace-shell .chapter-milestones dd { font-variant-numeric: tabular-nums; }
+.workspace-shell .agreement-section { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 1rem 0; }
+.workspace-shell .peer-review-guidance, .workspace-shell .review-helper-card { background: #f1f7f4; border-color: #dbe8e1; }
+.workspace-shell .received-review-text { border-color: #dbe8e1; }
+.workspace-shell .received-review-text pre { line-height: 1.7; }
+.workspace-shell .peer-reading-form { background: #f8faf9; border-color: #e0e9e4; }
+.workspace-shell .peer-reading-header { border-bottom: 1px solid var(--line); padding-bottom: .85rem; }
+.workspace-shell .peer-reading-header h3 { font-size: 1.2rem; }
+.workspace-shell :is(.section-heading, .meta-list, .author-summary, .chapter-focus header) { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .workspace-shell { padding: .85rem .7rem 1.5rem; }
+  .workspace-shell .topbar { gap: .85rem; padding-bottom: .85rem; }
+  .workspace-shell .panel, .workspace-shell .admin-tab-panel > .admin-tools { padding: 1rem; }
+  .workspace-shell .author-summary h2, .workspace-shell .admin-hero h2 { font-size: 1.35rem; }
+  .workspace-shell .top-actions, .workspace-shell .auth-box, .workspace-shell .project-switcher { width: 100%; }
+  .workspace-shell .admin-hero .stat-grid { gap: .7rem; }
+}

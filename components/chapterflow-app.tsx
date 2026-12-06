@@ -496,7 +496,7 @@ export function ChapterFlowApp({ publicProjects, initialProjectId, initialView, 
   );
 
   return (
-    <main>
+    <main className={isSignedIn && role !== 'public' ? 'workspace-shell' : undefined}>
       <header className="topbar">
         <div>
           <p className="eyebrow">Books and magazines</p>
