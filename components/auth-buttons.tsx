@@ -2,13 +2,15 @@
 
 import { useTransition } from "react";
 import { createClient } from "@/lib/supabase/browser";
+import { contributorLink } from "@/lib/contributor-links";
 
 type AuthButtonsProps = {
   isSignedIn: boolean;
   email?: string | null;
+  projectId?: string;
 };
 
-export function AuthButtons({ isSignedIn, email }: AuthButtonsProps) {
+export function AuthButtons({ isSignedIn, email, projectId }: AuthButtonsProps) {
   const [isPending, startTransition] = useTransition();
 
   function signInWithGoogle() {
@@ -17,7 +19,7 @@ export function AuthButtons({ isSignedIn, email }: AuthButtonsProps) {
       await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=/?view=author`
+          redirectTo: `${window.location.origin}/auth/callback?${new URLSearchParams({ next: projectId ? contributorLink(projectId, true) : '/?view=author' })}`
         }
       });
     });

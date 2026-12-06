@@ -4,7 +4,8 @@ import { relatedRecords } from "@/lib/related-records";
 
 type BookRole = "admin" | "facilitator" | "author";
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ project?: string; view?: string }> }) {
+  const params = await searchParams;
   const supabase = await createClient();
   const {
     data: { user }
@@ -75,6 +76,8 @@ export default async function Home() {
 
   return (
     <ChapterFlowApp
+      initialProjectId={params.project}
+      initialView={params.view}
       userEmail={user?.email}
       userName={profileName}
       userRole={userRole}
