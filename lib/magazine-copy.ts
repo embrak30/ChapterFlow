@@ -1,0 +1,2 @@
+export const magazineCallSummary = 'Interested in contributing to the next edition of our magazine? We welcome your interest. Sign in to submit a short article proposal for the editor to consider.';
+export const magazineContributorGuidance = 'If you would like to contribute to the next edition, please submit a proposed article title and a brief outline. The editor will review your proposal and contact you about the next steps.';

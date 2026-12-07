@@ -249,11 +249,7 @@ async function saveDraftUpload({
 }
 
 export async function saveCallSettings(formData: FormData) {
-  const { supabase, user, profile, isSuperAdmin } = await getSignedInProfile();
-
-  if (!["admin", "editor"].includes(String(profile.role))) {
-    throw new Error("Only an administrator can edit the public call.");
-  }
+  const { supabase, user, isSuperAdmin } = await getSignedInProfile();
   await requireProjectEditor(supabase, formData);
 
   const bookId = textValue(formData, "book_id");

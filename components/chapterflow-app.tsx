@@ -4,6 +4,7 @@ import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { contributorLink } from "@/lib/contributor-links";
 import { callIsOpen, publicProjectGroups, type PublicProject } from "@/lib/public-projects";
+import { magazineCallSummary, magazineContributorGuidance } from "@/lib/magazine-copy";
 import { hasSubmittedSecondDraft } from "@/lib/second-draft-recipients";
 import { acceptAuthorAgreement, adminUploadDraftManuscript, generatePeerReviewAssignments, resetPeerReviewProcess, reviewProposal, saveCallSettings, savePeerReviewSettings, saveProjectAgreement, sendBulkAuthorEmail, sendPeerReviewFeedbackPacket, sendPeerReviewReminders, submitPeerReview, submitProposal, uploadAnonymisedReviewCopy, uploadDraftManuscript } from "@/app/actions";
 import { AuthButtons } from "@/components/auth-buttons";
@@ -540,7 +541,7 @@ function ProjectDirectory({ projects }: { projects: PublicProject[] }) {
     return <div className="project-directory-grid">{items.map((project) => <article className={`project-call-card ${open ? 'call-open' : 'call-closed'}`} key={project.id}>
       <div className="project-call-meta"><span>{project.project_type === 'magazine' ? 'Magazine · Call for contributors' : 'Edited book · Call for proposals'}</span><span className={open ? 'call-status-open' : 'pill'}>{open ? 'OPEN' : 'Proposals closed'}</span></div>
       <h3>{project.title}</h3>
-      {project.call_summary ? <p>{project.call_summary}</p> : open ? <p>Have an experience, insight or idea to share? We would love to hear from you.</p> : null}
+      {project.call_summary ? <p>{project.call_summary}</p> : open ? <p>{project.project_type === 'magazine' ? magazineCallSummary : 'Have an experience, insight or idea to share? We would love to hear from you.'}</p> : null}
       {project.proposal_deadline ? <p className={open ? 'call-deadline' : 'muted'}><span>{open ? 'Proposals close' : 'Proposal deadline'}</span><strong>{formatDate(project.proposal_deadline)}</strong></p> : null}
       <a className={`button-link ${open ? 'open-call-link' : ''}`} href={contributorLink(project.id)}>{open ? project.project_type === 'magazine' ? 'Contribute to this magazine' : 'View call and submit a proposal' : 'View project'}</a>
     </article>)}</div>;
@@ -557,7 +558,7 @@ function PublicView({ book, isSignedIn }: { book: BookRecord; isSignedIn: boolea
       <div className="intro-band">
         <p className="eyebrow">Welcome to ChapterFlow</p>
         <h2>{book.title}</h2>
-        <p>{book.call_summary || book.description || "Create an account to view the call and submit your chapter proposal."}</p>
+        <p>{book.call_summary || (book.project_type === 'magazine' ? magazineCallSummary : book.description || "Create an account to view the call and submit your chapter proposal.")}</p>
       </div>
       {!callIsOpen(book) ? <section className="panel"><span className="pill">Proposals closed</span><h2>This call is now closed</h2><p>We are no longer accepting new proposals. Existing authors can sign in to continue their drafts and reviews.</p><AuthButtons isSignedIn={isSignedIn} projectId={book.id} /></section> : book.project_type !== "magazine" ? <article className="panel second-call-panel">
         <div className="second-call-copy">
@@ -578,7 +579,7 @@ function PublicView({ book, isSignedIn }: { book: BookRecord; isSignedIn: boolea
           src="/third-call-for-chapters-october-9.png"
           alt="Third Call for Chapters: Leadership With Mission Integrity. Deadline: October 9."
         />
-      </article> : <section className="panel"><h2>Call for contributors</h2><p>{book.author_guidelines || "Submit your article idea. Your editor will provide feedback and guide your draft through revision and approval."}</p>{book.public_status === 'open' ? isSignedIn ? <a className="button-link" href={contributorLink(book.id, true)}>Submit an article proposal</a> : <AuthButtons isSignedIn={false} projectId={book.id} /> : <p>Submissions are not currently open.</p>}</section>}
+      </article> : <section className="panel"><h2>Call for contributors</h2><p>{book.author_guidelines || magazineContributorGuidance}</p>{book.public_status === 'open' ? isSignedIn ? <a className="button-link" href={contributorLink(book.id, true)}>Submit an article proposal</a> : <AuthButtons isSignedIn={false} projectId={book.id} /> : <p>Submissions are not currently open.</p>}</section>}
       <article className="panel deadline-card">
         <div className="section-heading">
           <p className="eyebrow">Key dates</p>
@@ -1731,7 +1732,8 @@ function CallSettingsForm({ book, hasBooks, canCreate }: { book?: BookRecord; ha
       <input type="hidden" name="book_id" value={activeBook?.id ?? ""} />
       <label>Project type<select name="project_type" defaultValue={activeBook?.project_type ?? "book"}><option value="book">Edited book</option><option value="magazine">Magazine</option></select></label>
       <label>Book / project title<input name="title" required defaultValue={activeBook?.title ?? ""} placeholder="Example: Leadership With Mission Integrity" /></label>
-      <label>Short public welcome<textarea name="call_summary" defaultValue={activeBook?.call_summary ?? ""} placeholder="Welcome authors and explain the kind of story-led chapter you are inviting them to propose." /></label>
+      <label>Short public welcome<textarea name="call_summary" defaultValue={activeBook?.call_summary ?? (activeBook?.project_type === 'magazine' ? magazineCallSummary : '')} placeholder={activeBook?.project_type === 'magazine' ? magazineCallSummary : "Welcome authors and explain the kind of story-led chapter you are inviting them to propose."} /></label>
+      {activeBook?.project_type === 'magazine' ? <label>Contributor guidance<textarea name="author_guidelines" defaultValue={activeBook.author_guidelines || magazineContributorGuidance} /></label> : <input type="hidden" name="author_guidelines" value={activeBook?.author_guidelines ?? ''} />}
       <label>Chapter spaces<input name="chapter_spaces" defaultValue={activeBook?.chapter_spaces ?? ""} placeholder="Example: 12 chapters + 2 reserve spaces" /></label>
       <label>Publication target<input name="publication_target" defaultValue={activeBook?.publication_target ?? ""} placeholder="Example: Planned publication February 2027" /></label>
       <label>Public status<select name="public_status" defaultValue={activeBook?.public_status ?? "draft"}><option value="draft">Draft</option><option value="open">Open</option><option value="closed">Closed</option></select></label>
