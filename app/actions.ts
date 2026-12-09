@@ -2,6 +2,7 @@
 
 import { hasSubmittedSecondDraft } from '@/lib/second-draft-recipients';
 import { callIsOpen } from '@/lib/public-projects';
+import { needsReviewReminder } from '@/lib/reviewer-reminders';
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -1502,11 +1503,7 @@ export async function sendPeerReviewFeedbackPacket(formData: FormData) {
 }
 
 export async function sendPeerReviewReminders(formData: FormData) {
-  const { supabase, user, profile } = await getSignedInProfile();
-
-  if (!["admin", "editor"].includes(String(profile.role))) {
-    throw new Error("Only an administrator can send peer review reminders.");
-  }
+  const { supabase, user } = await getSignedInProfile();
   await requireProjectEditor(supabase, formData);
 
   const bookId = textValue(formData, "book_id");
@@ -1516,26 +1513,31 @@ export async function sendPeerReviewReminders(formData: FormData) {
   }
 
   const batchId = textValue(formData, "batch_id");
+  const { data: process, error: processError } = await supabase.from('peer_review_settings').select('is_open').eq('book_id', bookId).single();
+  if (processError || !process?.is_open) throw new Error('Open the review process before sending reminders so reviewers can access their work.');
   const { data: settings, error: batchError } = await supabase.from("peer_review_batches").select("review_deadline").eq("id", batchId).eq("book_id", bookId).single();
   if (batchError || !settings) throw new Error("Select a review batch before sending reminders.");
   const { data: book } = await supabase.from("books").select("title").eq("id", bookId).single();
   const { data: assignments, error } = await supabase
     .from("peer_review_assignments")
-    .select("id, reviewer_id, review_deadline, profiles:reviewer_id(full_name, email), chapters:chapter_id(title)")
+    .select("id, chapter_id, reviewer_id, status, notified_at, review_deadline, peer_reviews(id), profiles:reviewer_id(full_name, email), chapters:chapter_id(title)")
     .eq("book_id", bookId)
     .eq("batch_id", batchId)
+    .not('notified_at', 'is', null)
     .neq("status", "completed");
 
   if (error) {
     throw new Error(error.message);
   }
 
-  const siteUrl = getSiteUrl();
+  const siteUrl = `${getSiteUrl().replace(/\/$/, '')}/?${new URLSearchParams({ project: bookId, view: 'author' })}`;
+  let sent = 0;
+  const failures: string[] = [];
 
-  for (const assignment of assignments ?? []) {
+  for (const assignment of (assignments ?? []).filter(needsReviewReminder)) {
     const reviewer = Array.isArray(assignment.profiles) ? assignment.profiles[0] : assignment.profiles;
     const chapter = Array.isArray(assignment.chapters) ? assignment.chapters[0] : assignment.chapters;
-    if (!reviewer?.email) continue;
+    if (!reviewer?.email) { failures.push('An assignment has no reviewer email address.'); continue; }
 
     const subject = "Reminder: your ChapterFlow peer review is due";
     const body = [
@@ -1566,12 +1568,18 @@ export async function sendPeerReviewReminders(formData: FormData) {
       <p>Best wishes,<br />The ChapterFlow editorial team</p>
     `;
 
-    await sendResendEmail({ to: reviewer.email, subject, text: body, html });
-    await supabase
+    try { await sendResendEmail({ to: reviewer.email, subject, text: body, html }); }
+    catch { failures.push(`Could not send to ${reviewer.email}.`); continue; }
+    sent += 1;
+    const sentAt = new Date().toISOString();
+    const { error: reminderError } = await supabase
       .from("peer_review_assignments")
-      .update({ reminder_sent_at: new Date().toISOString() })
+      .update({ reminder_sent_at: sentAt })
       .eq("id", assignment.id);
+    const { error: logError } = await supabase.from('email_logs').insert({chapter_id:assignment.chapter_id,recipient_email:reviewer.email,subject,body,status:'sent',sent_by:user.id,sent_at:sentAt});
+    if (reminderError || logError) failures.push(`Email sent to ${reviewer.email}, but its tracking record could not be fully saved. Check before resending.`);
   }
 
   revalidatePath("/");
+  return { sent, error: failures.join(' ') };
 }

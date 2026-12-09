@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { contributorLink } from "@/lib/contributor-links";
 import { callIsOpen, publicProjectGroups, type PublicProject } from "@/lib/public-projects";
 import { magazineCallSummary, magazineContributorGuidance } from "@/lib/magazine-copy";
+import { needsReviewReminder } from "@/lib/reviewer-reminders";
 import { hasSubmittedSecondDraft } from "@/lib/second-draft-recipients";
 import { acceptAuthorAgreement, adminUploadDraftManuscript, generatePeerReviewAssignments, resetPeerReviewProcess, reviewProposal, saveCallSettings, savePeerReviewSettings, saveProjectAgreement, sendBulkAuthorEmail, sendPeerReviewFeedbackPacket, sendPeerReviewReminders, submitPeerReview, submitProposal, uploadAnonymisedReviewCopy, uploadDraftManuscript } from "@/app/actions";
 import { AuthButtons } from "@/components/auth-buttons";
@@ -187,6 +188,8 @@ type AgreementAcceptanceRecord = {
 };
 
 type ChapterFlowAppProps = {
+  authorMessages: AuthorMessage[];
+  authorMessagesError?: boolean;
   publicProjects: PublicProject[];
   initialProjectId?: string;
   initialView?: string;
@@ -209,6 +212,7 @@ type ChapterFlowAppProps = {
 };
 
 type ReviewBatch = { id: string; book_id: string; name: string; review_deadline: string | null; required_review_count: number };
+type AuthorMessage = { id: string; chapter_id: string; subject: string; body: string; sent_at: string | null };
 
 const reviewEmailTemplates = [
   {
@@ -442,7 +446,7 @@ function formatPeerReviewForAuthor(review: PeerReviewRecord) {
   ].join("\n");
 }
 
-export function ChapterFlowApp({ publicProjects, initialProjectId, initialView, userEmail, userName, userRole, books, chapters, peerReviewSettings, peerReviewAssignments, bookAgreements, agreementAcceptances, isSuperAdmin, userId, projectMembers, magazineIssues, peerReviewSettingsError, reviewBatches, chapterLoadError }: ChapterFlowAppProps) {
+export function ChapterFlowApp({ authorMessages, authorMessagesError, publicProjects, initialProjectId, initialView, userEmail, userName, userRole, books, chapters, peerReviewSettings, peerReviewAssignments, bookAgreements, agreementAcceptances, isSuperAdmin, userId, projectMembers, magazineIssues, peerReviewSettingsError, reviewBatches, chapterLoadError }: ChapterFlowAppProps) {
   const isSignedIn = Boolean(userEmail);
   let canViewAdmin = userRole === "admin";
   let canViewFacilitator = userRole === "facilitator" || canViewAdmin;
@@ -527,7 +531,7 @@ export function ChapterFlowApp({ publicProjects, initialProjectId, initialView, 
       ) : role === "facilitator" && canViewFacilitator ? (
         <FacilitatorView book={selectedBook} chapters={bookChapters} stats={stats} agreementAcceptances={selectedAgreementAcceptances} />
       ) : role === "author" && isSignedIn ? (
-        <AuthorView key={`${selectedBook.id}-${selectedIssue?.id ?? ""}`} issues={selectedIssue ? [selectedIssue] : []} book={selectedBook} userName={userName} userEmail={userEmail} chapter={authorChapter} agreement={selectedAgreement} agreementAcceptance={authorAgreementAcceptance} peerReviewSettings={selectedPeerReviewSettings} peerReviewAssignments={selectedPeerReviewAssignments} />
+        <AuthorView key={`${selectedBook.id}-${selectedIssue?.id ?? ""}`} messages={authorMessages.filter((message) => bookChapters.some((chapter) => chapter.id === message.chapter_id) || selectedPeerReviewAssignments.some((assignment) => assignment.chapter_id === message.chapter_id))} messagesError={authorMessagesError} issues={selectedIssue ? [selectedIssue] : []} book={selectedBook} userName={userName} userEmail={userEmail} chapter={authorChapter} agreement={selectedAgreement} agreementAcceptance={authorAgreementAcceptance} peerReviewSettings={selectedPeerReviewSettings} peerReviewAssignments={selectedPeerReviewAssignments} />
       ) : (
         showProjectDirectory ? <ProjectDirectory projects={publicProjects} /> : <PublicView book={publicBook} isSignedIn={isSignedIn} />
       )}
@@ -707,6 +711,8 @@ function AuthPrompt({ isSignedIn }: { isSignedIn: boolean }) {
 }
 
 function AuthorView({
+  messages,
+  messagesError,
   issues,
   book,
   userName,
@@ -717,6 +723,8 @@ function AuthorView({
   peerReviewSettings,
   peerReviewAssignments
 }: {
+  messages: AuthorMessage[];
+  messagesError?: boolean;
   issues: MagazineIssue[];
   book: BookRecord;
   userName?: string | null;
@@ -783,6 +791,7 @@ function AuthorView({
   ];
   const visibleAuthorTabs=reviewerOnly?authorTabs.filter(tab=>tab.id==='reviews'):authorTabs;
   const authorTab=visibleAuthorTabs.some(tab=>tab.id===selectedAuthorTab)?selectedAuthorTab:defaultAuthorTab;
+  const releasedPackets = (chapter?.peer_review_feedback_packets ?? []).filter((packet) => packet.status === 'sent').sort((a,b) => String(b.sent_at).localeCompare(String(a.sent_at)));
 
 
   return (
@@ -804,6 +813,7 @@ function AuthorView({
       <nav className="author-task-nav" aria-label="Author tasks">
         {visibleAuthorTabs.map((tab) => <button key={tab.id} type="button" data-state={/action required|requested|ready to upload|^ready/i.test(tab.detail)?'action':/signed|submitted|received/i.test(tab.detail)?'complete':'info'} aria-pressed={authorTab === tab.id} className={authorTab === tab.id ? "active" : ""} onClick={() => setAuthorTab(tab.id)}><strong>{tab.label}</strong><small>{tab.detail}</small></button>)}
       </nav>
+      {releasedPackets.length ? <div className="notice" role="status">Your editor has shared {releasedPackets.length === 1 ? 'peer-review feedback' : `${releasedPackets.length} peer-review feedback packets`} with you. <button type="button" onClick={() => { setAuthorTab('records'); requestAnimationFrame(() => document.getElementById('author-feedback')?.scrollIntoView({ block: 'start' })); }}>Read your reviews</button></div> : null}
       <div className="author-grid compact-author-grid" data-section={authorTab}>
         <section className="panel author-deadlines"><div className="section-heading"><p className="eyebrow">Project dates</p><h2>Deadlines</h2></div><DeadlineStrip book={book} /></section>
         {showProposalForm ? <section className="panel proposal-panel">
@@ -858,7 +868,8 @@ function AuthorView({
           </div>
           <ReviewHistory reviews={chapter?.reviews ?? []} />
           {hasProposal ? <details className="submitted-proposal"><summary>View submitted proposal{chapter?.stage.includes('proposal')?` · ${displayStatus(chapter.status)}`:''}</summary><h3>{chapter?.title}</h3>{chapter?.abstract?<p>{chapter.abstract}</p>:null}{chapter?.proposal_outline?<p>{chapter.proposal_outline}</p>:null}{chapter?.status==='pending_review'?<p className="muted">Your proposal is with the editor. Draft upload opens after approval.</p>:null}</details> : null}
-          {(chapter?.peer_review_feedback_packets ?? []).filter((packet) => packet.status === "sent").map((packet) => <details className="received-review-text" key={packet.id}><summary>Peer review feedback · {formatDate(packet.sent_at)}</summary><pre>{packet.body}</pre></details>)}
+          <div id="author-feedback"><h3>Reviews shared by your editor</h3>{releasedPackets.length ? releasedPackets.map((packet, index) => <details open={index === 0} className="received-review-text" key={packet.id}><summary>Peer review feedback · {formatDate(packet.sent_at)}</summary><pre>{packet.body}</pre></details>) : <p className="muted">No peer reviews have been released to you yet.</p>}</div>
+          <div><h3>Messages sent to you</h3>{messagesError ? <p role="alert">Messages could not be loaded. Please refresh or contact the editor.</p> : messages.length ? messages.map((message) => <details className="received-review-text" key={message.id}><summary>{message.subject} · {formatDate(message.sent_at)}</summary><pre>{message.body}</pre></details>) : <p className="muted">No sent messages are recorded here yet.</p>}</div>
           {submissions.length ? (
             <div className="submission-list">
               {submissions.map((submission) => (
@@ -1411,6 +1422,10 @@ function PeerReviewAdminPanel({
   const activeBatch = batches.find((batch) => batch.id === batchFilter);
   const assignments = activeBatch ? allAssignments.filter((assignment) => assignment.batch_id === activeBatch.id) : allAssignments;
   const [emailState, emailAction, emailPending] = useActionState(sendPeerReviewBatchEmails, { success: false, error: "" });
+  const [reminderState, reminderAction, reminderPending] = useActionState(async (_previous: { sent: number; error: string; done: boolean }, formData: FormData) => {
+    try { const result = await sendPeerReviewReminders(formData); return { ...result, done: true }; }
+    catch (error) { return { sent: 0, done: false, error: error instanceof Error ? error.message : 'Reminder sending could not be confirmed. Check send records before retrying.' }; }
+  }, { sent: 0, error: '', done: false });
   const [selectedChapterId, setSelectedChapterId] = useState(chapters[0]?.id ?? "");
   const [peerSection, setPeerSection] = useState(assignments.length ? "progress" : "copies");
   const [settingsState, settingsAction, settingsPending] = useActionState(savePeerReviewSettings, { success: false, error: "", isOpen: null });
@@ -1425,6 +1440,7 @@ function PeerReviewAdminPanel({
   }).filter(({ chapter }) => !activeBatch || assignments.some((assignment) => assignment.chapter_id === chapter.id));
   const selectedChapter = chapters.find((chapter) => chapter.id === selectedChapterId) ?? chapters[0];
   const incompleteAssignments = assignments.filter((assignment) => !assignment.peer_reviews?.length && assignment.status !== "completed");
+  const reminderAssignments = assignments.filter(needsReviewReminder);
   const readyChapters = chapters.filter((chapter) => reviewReadiness(chapter,[])===null);
   const unassignedChapters = chapters.filter((chapter) => reviewReadiness(chapter,allAssignments)===null);
   const excludedChapters = chapters.filter((chapter) => reviewReadiness(chapter,allAssignments)!==null);
@@ -1524,10 +1540,14 @@ function PeerReviewAdminPanel({
           {emailState.error ? <p role="alert">{emailState.error}</p> : null}
           {emailState.success ? <p role="status">Batch invitations sent. Already-notified assignments were skipped.</p> : null}
         </form>
-        <form action={sendPeerReviewReminders}>
+        <form action={reminderAction} onSubmit={(event) => { if (!window.confirm(`Send one reminder per outstanding assignment in this batch (${reminderAssignments.length})? Completed and unnotified assignments will be skipped.`)) event.preventDefault(); }}>
           <input type="hidden" name="book_id" value={book.id} />
           <input type="hidden" name="batch_id" value={activeBatch?.id ?? ""} />
-          <button disabled={!activeBatch || !incompleteAssignments.length} type="submit">Send late reminders for selected batch</button>
+          <p className="muted">Reminders go only to previously notified reviewers with an outstanding review. Email sent means accepted for sending, not confirmed delivery to their inbox.</p>
+          {activeBatch ? reminderAssignments.map((assignment) => <p key={assignment.id}>{singleRecord(assignment.reviewer)?.full_name || singleRecord(assignment.reviewer)?.email} · {singleRecord(assignment.chapter)?.title || 'Assigned chapter'} · Due {formatDate(assignment.review_deadline ?? activeBatch.review_deadline)} · Invitation sent {formatDate(assignment.notified_at)} · Last reminder {assignment.reminder_sent_at ? formatDate(assignment.reminder_sent_at) : 'Not sent'}</p>) : <p>Select a review batch above to see its reminder recipients.</p>}
+          <button className={`notify-button ${reminderPending ? 'sending' : ''}`} disabled={!activeBatch || !reminderAssignments.length || reminderPending || !settings?.is_open} type="submit">{reminderPending ? 'Sending reminders...' : 'Send reminders for outstanding reviews'}</button>
+          {reminderState.done ? <p role="status">{reminderState.sent} reminder emails accepted for sending.</p> : null}
+          {reminderState.error ? <p role="alert">{reminderState.error}</p> : null}
         </form>
       </div>
       <div hidden={peerSection !== "progress"} className="peer-coverage-list peer-section">

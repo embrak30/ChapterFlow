@@ -72,6 +72,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
   const { data: isSuperAdmin } = await supabase.rpc("is_admin");
   const { data: projectMembers } = await supabase.from("project_members").select("book_id, user_id, role, profiles:user_id(full_name, email)");
   const { data: magazineIssues } = await supabase.from("magazine_issues").select("*").order("created_at", { ascending: false });
+  const { data: authorMessages, error: authorMessagesError } = user?.email
+    ? await supabase.from('email_logs').select('id,chapter_id,subject,body,sent_at').eq('recipient_email', user.email).eq('status','sent').order('sent_at', { ascending: false })
+    : { data: [], error: null };
   const ownMemberships = (projectMembers ?? []).filter((member) => member.user_id === user?.id);
   userRole = isSuperAdmin || ownMemberships.some((member) => member.role === "admin") ? "admin" : ownMemberships.some((member) => member.role === "facilitator") ? "facilitator" : user ? "author" : null;
 
@@ -81,6 +84,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
       initialView={params.view}
       publicProjects={publicProjects ?? (books ?? []).filter((book) => ['open', 'closed'].includes(book.public_status))}
       userEmail={user?.email}
+      authorMessages={authorMessages ?? []}
+      authorMessagesError={Boolean(authorMessagesError)}
       userName={profileName}
       userRole={userRole}
       chapterLoadError={chaptersError?.message}
